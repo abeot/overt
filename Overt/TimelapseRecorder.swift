@@ -36,11 +36,13 @@ final class TimelapseRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         // Rotate with metadata instead of rotating every frame's pixels.
         input.transform = CGAffineTransform(rotationAngle: rotationAngle * .pi / 180)
         writer.add(input)
+        // Must be created before startWriting(), or AVFoundation throws.
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
         guard writer.startWriting() else { throw writer.error ?? RecorderError.cannotConfigure }
         writer.startSession(atSourceTime: .zero)
 
         self.writer = writer
-        self.adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
+        self.adaptor = adaptor
         self.sampler = FrameSampler()
         resume()
     }
