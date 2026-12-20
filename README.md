@@ -53,7 +53,7 @@ With a free account the app stops opening after 7 days. Plug the phone in and pr
 
 ## Smoke test
 
-- **Record:** type a subject and tap **Start studying**. After about 5 s the screen should turn fully black with no status bar. A tap should show the timer and buttons again.
+- **Record:** type a subject and tap **Start studying**. The camera preview appears; line up the shot, then tap **Start** (or **Cancel** to back out). About 5 s later the screen should turn fully black with no status bar. A tap should show the timer and buttons again.
 - **Stop:** after about 3 minutes, tap **Stop**. The session should appear in **History**. Open it and the timelapse should play; the share sheet shows its file size.
 - **Pause:** start a session, pause it for a minute, resume, then stop. The paused minute should be missing from both the session's time and the clip.
 - **Interruptions:** during a session, swipe home and come back. The session should be paused with a **Resume** button, and the clip should still play once you stop.
