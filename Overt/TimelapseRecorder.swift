@@ -7,18 +7,26 @@ final class TimelapseRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     let captureSession = AVCaptureSession()
     private let output = AVCaptureVideoDataOutput()
     private let queue = DispatchQueue(label: "overt.recorder")
+    private var camera: AVCaptureDevice?
     private var rotationAngle: CGFloat = 90
-    private var isConfigured = false
 
-    // Touched only on `queue` once recording starts.
+    // Touched only on `queue`.
     private var writer: AVAssetWriter?
     private var adaptor: AVAssetWriterInputPixelBufferAdaptor?
     private var sampler = FrameSampler()
 
-    func start(writingTo url: URL) throws {
-        if !isConfigured {
-            try configureCamera()
-            isConfigured = true
+    /// Turns the camera on at normal frame rate, so you can line up the shot. Nothing is saved yet.
+    func startPreview() throws {
+        if camera == nil { try configureCamera() }
+        resume()
+    }
+
+    /// Starts saving the timelapse. Call after `startPreview()`.
+    func startRecording(writingTo url: URL) throws {
+        // Read how the phone is held now, after you've set it up.
+        if let camera {
+            rotationAngle = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: nil)
+                .videoRotationAngleForHorizonLevelCapture
         }
 
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
@@ -41,10 +49,13 @@ final class TimelapseRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         guard writer.startWriting() else { throw writer.error ?? RecorderError.cannotConfigure }
         writer.startSession(atSourceTime: .zero)
 
-        self.writer = writer
-        self.adaptor = adaptor
-        self.sampler = FrameSampler()
-        resume()
+        try useLowestFrameRate()
+        // The frame callback reads these on `queue`, so set them there.
+        queue.async {
+            self.sampler = FrameSampler()
+            self.writer = writer
+            self.adaptor = adaptor
+        }
     }
 
     /// Turns the camera fully off; the file stays open.
@@ -111,16 +122,17 @@ final class TimelapseRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         output.setSampleBufferDelegate(self, queue: queue)
         captureSession.addOutput(output)
         captureSession.commitConfiguration()
+        self.camera = camera
+    }
 
-        // Ask the sensor for the fewest frames it can deliver.
-        if let slowest = camera.activeFormat.videoSupportedFrameRateRanges.min(by: { $0.minFrameRate < $1.minFrameRate }) {
-            try camera.lockForConfiguration()
-            camera.activeVideoMinFrameDuration = slowest.maxFrameDuration
-            camera.activeVideoMaxFrameDuration = slowest.maxFrameDuration
-            camera.unlockForConfiguration()
-        }
-
-        rotationAngle = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: nil)
-            .videoRotationAngleForHorizonLevelCapture
+    /// While recording, ask the sensor for the fewest frames it can deliver.
+    private func useLowestFrameRate() throws {
+        guard let camera,
+              let slowest = camera.activeFormat.videoSupportedFrameRateRanges.min(by: { $0.minFrameRate < $1.minFrameRate })
+        else { return }
+        try camera.lockForConfiguration()
+        camera.activeVideoMinFrameDuration = slowest.maxFrameDuration
+        camera.activeVideoMaxFrameDuration = slowest.maxFrameDuration
+        camera.unlockForConfiguration()
     }
 }

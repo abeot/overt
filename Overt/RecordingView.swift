@@ -11,7 +11,8 @@ struct RecordingView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var recorder = TimelapseRecorder()
     @State private var fileName = UUID().uuidString + ".mov"
-    @State private var startedAt = Date()
+    @State private var startedAt: Date?  // nil until you tap Start
+    @State private var isCameraReady = false
     @State private var studied: TimeInterval = 0
     @State private var segmentStart: Date?
     @State private var errorMessage: String?
@@ -62,12 +63,18 @@ struct RecordingView: View {
             Spacer()
 
             HStack(spacing: 16) {
-                if segmentStart != nil {
-                    Button("Pause", action: pause)
-                } else if studied > 0 {
-                    Button("Resume", action: resume)
+                if startedAt == nil {
+                    Button("Start", action: startRecording)
+                        .disabled(!isCameraReady)
+                    Button("Cancel", role: .cancel) { Task { await stop() } }
+                } else {
+                    if segmentStart != nil {
+                        Button("Pause", action: pause)
+                    } else {
+                        Button("Resume", action: resume)
+                    }
+                    Button("Stop", role: .destructive) { Task { await stop() } }
                 }
-                Button("Stop", role: .destructive) { Task { await stop() } }
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
@@ -80,19 +87,29 @@ struct RecordingView: View {
         studied + (segmentStart.map { now.timeIntervalSince($0) } ?? 0)
     }
 
+    /// Shows the camera so you can line up the shot. Recording waits for Start.
     private func begin() async {
         guard await AVCaptureDevice.requestAccess(for: .video) else {
             errorMessage = "Camera access is off. Turn it on in Settings › Overt."
             return
         }
         do {
-            try recorder.start(writingTo: Storage.directory.appendingPathComponent(fileName))
+            try recorder.startPreview()
+            isCameraReady = true
+        } catch {
+            errorMessage = "Couldn't start the camera: \(error.localizedDescription)"
+        }
+    }
+
+    private func startRecording() {
+        do {
+            try recorder.startRecording(writingTo: Storage.directory.appendingPathComponent(fileName))
             startedAt = Date()
             segmentStart = startedAt
             UIApplication.shared.isIdleTimerDisabled = true  // auto-lock would stop the camera
             wake()
         } catch {
-            errorMessage = "Couldn't start the camera: \(error.localizedDescription)"
+            errorMessage = "Couldn't start recording: \(error.localizedDescription)"
         }
     }
 
@@ -120,7 +137,7 @@ struct RecordingView: View {
         segmentStart = nil
         endScreenSaver()
         let saved = await recorder.finish()
-        if studied >= 1 {
+        if let startedAt, studied >= 1 {
             context.insert(Session(subject: subject, startedAt: startedAt, studiedSeconds: studied,
                                    videoFile: saved ? fileName : nil))
         }
