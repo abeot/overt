@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 @main
@@ -10,5 +11,6 @@ struct OvertApp: App {
                 Text("Stats").tabItem { Label("Stats", systemImage: "chart.bar") }
             }
         }
+        .modelContainer(for: Session.self)
     }
 }
