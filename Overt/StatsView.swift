@@ -35,7 +35,7 @@ struct StatsView: View {
     }
 
     var body: some View {
-        let totals = totals
+        let totals = self.totals
         NavigationStack {
             List {
                 Picker("Range", selection: $range) {
