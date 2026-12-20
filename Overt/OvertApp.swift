@@ -8,7 +8,7 @@ struct OvertApp: App {
             TabView {
                 StudyView().tabItem { Label("Study", systemImage: "book") }
                 HistoryView().tabItem { Label("History", systemImage: "film.stack") }
-                Text("Stats").tabItem { Label("Stats", systemImage: "chart.bar") }
+                StatsView().tabItem { Label("Stats", systemImage: "chart.bar") }
             }
         }
         .modelContainer(for: Session.self)
