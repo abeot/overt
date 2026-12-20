@@ -50,13 +50,13 @@ struct StatsView: View {
                 } else {
                     Section("Total \(formatStudyTime(totals.reduce(0) { $0 + $1.seconds }))") {
                         Chart(totals) { total in
-                            BarMark(x: .value("Hours", total.seconds / 3600),
-                                    y: .value("Subject", total.subject),
-                                    height: .fixed(16))
+                            BarMark(x: .value("Subject", total.subject),
+                                    y: .value("Hours", total.seconds / 3600),
+                                    width: .ratio(0.6))
                                 .cornerRadius(4)
                         }
-                        .chartXAxisLabel("Hours")
-                        .frame(height: CGFloat(totals.count) * 32 + 40)
+                        .chartYAxisLabel("Hours")
+                        .frame(height: 240)
                         .padding(.vertical, 8)
                     }
                     Section {
