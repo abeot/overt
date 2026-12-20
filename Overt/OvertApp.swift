@@ -7,7 +7,7 @@ struct OvertApp: App {
         WindowGroup {
             TabView {
                 StudyView().tabItem { Label("Study", systemImage: "book") }
-                Text("History").tabItem { Label("History", systemImage: "film.stack") }
+                HistoryView().tabItem { Label("History", systemImage: "film.stack") }
                 Text("Stats").tabItem { Label("Stats", systemImage: "chart.bar") }
             }
         }
