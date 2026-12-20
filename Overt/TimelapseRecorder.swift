@@ -43,7 +43,6 @@ final class TimelapseRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         guard writer.startWriting() else { throw writer.error ?? RecorderError.cannotConfigure }
         writer.startSession(atSourceTime: .zero)
 
-        try useLowestFrameRate()
         // The frame callback reads these on `queue`, so set them there.
         queue.async {
             self.sampler = FrameSampler()
@@ -119,14 +118,17 @@ final class TimelapseRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         self.camera = camera
     }
 
-    /// While recording, ask the sensor for the fewest frames it can deliver.
-    private func useLowestFrameRate() throws {
-        guard let camera,
-              let slowest = camera.activeFormat.videoSupportedFrameRateRanges.min(by: { $0.minFrameRate < $1.minFrameRate })
-        else { return }
-        try camera.lockForConfiguration()
-        camera.activeVideoMinFrameDuration = slowest.maxFrameDuration
-        camera.activeVideoMaxFrameDuration = slowest.maxFrameDuration
-        camera.unlockForConfiguration()
+    /// Slowest frame rate the sensor allows while the screen is dark; normal rate while
+    /// you can see the preview, so it isn't choppy. The sampler drops the extra frames.
+    func setLowFrameRate(_ low: Bool) {
+        queue.async {
+            guard let camera = self.camera, (try? camera.lockForConfiguration()) != nil else { return }
+            let slowest = camera.activeFormat.videoSupportedFrameRateRanges.min(by: { $0.minFrameRate < $1.minFrameRate })
+            // .invalid restores the camera's default frame rate.
+            let duration = low ? slowest?.maxFrameDuration ?? .invalid : .invalid
+            camera.activeVideoMinFrameDuration = duration
+            camera.activeVideoMaxFrameDuration = duration
+            camera.unlockForConfiguration()
+        }
     }
 }
