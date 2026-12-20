@@ -13,14 +13,26 @@ struct RecordingView: View {
     @State private var studied: TimeInterval = 0
     @State private var segmentStart: Date?
     @State private var errorMessage: String?
+    @State private var isDimmed = false
+    @State private var dimTask: Task<Void, Never>?
+    @State private var userBrightness: CGFloat = 0.5
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            CameraPreview(session: recorder.captureSession).ignoresSafeArea()
-            controls
+            // While dimmed, the preview and timer leave the view tree entirely,
+            // so the GPU draws nothing but black (OLED pixels off).
+            if !isDimmed {
+                CameraPreview(session: recorder.captureSession).ignoresSafeArea()
+                controls
+            }
         }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: wake)
+        .statusBarHidden(isDimmed)
+        .persistentSystemOverlays(isDimmed ? .hidden : .automatic)
         .task { await begin() }
+        .onDisappear(perform: endScreenSaver)
     }
 
     private var controls: some View {
@@ -60,6 +72,8 @@ struct RecordingView: View {
             try recorder.start(writingTo: Storage.directory.appendingPathComponent(fileName))
             startedAt = Date()
             segmentStart = startedAt
+            UIApplication.shared.isIdleTimerDisabled = true  // auto-lock would stop the camera
+            wake()
         } catch {
             errorMessage = "Couldn't start the camera: \(error.localizedDescription)"
         }
@@ -68,12 +82,43 @@ struct RecordingView: View {
     private func stop() async {
         if let segmentStart { studied += Date().timeIntervalSince(segmentStart) }
         segmentStart = nil
+        endScreenSaver()
         let saved = await recorder.finish()
         if studied >= 1 {
             context.insert(Session(subject: subject, startedAt: startedAt, studiedSeconds: studied,
                                    videoFile: saved ? fileName : nil))
         }
         dismiss()
+    }
+}
+
+extension RecordingView {
+    /// Shows the controls, then goes black again after a few seconds.
+    private func wake() {
+        setDimmed(false)
+        dimTask?.cancel()
+        guard segmentStart != nil else { return }  // stay awake while paused or stopped
+        dimTask = Task {
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { setDimmed(true) }
+        }
+    }
+
+    private func setDimmed(_ dim: Bool) {
+        guard dim != isDimmed else { return }
+        if dim {
+            userBrightness = UIScreen.main.brightness
+            UIScreen.main.brightness = 0
+        } else {
+            UIScreen.main.brightness = userBrightness
+        }
+        isDimmed = dim
+    }
+
+    private func endScreenSaver() {
+        dimTask?.cancel()
+        setDimmed(false)
+        UIApplication.shared.isIdleTimerDisabled = false
     }
 }
 
