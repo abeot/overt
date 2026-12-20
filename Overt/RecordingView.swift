@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import SwiftUI
 
 /// The live session: camera preview, timer and controls.
@@ -7,6 +8,7 @@ struct RecordingView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
     @State private var recorder = TimelapseRecorder()
     @State private var fileName = UUID().uuidString + ".mov"
     @State private var startedAt = Date()
@@ -33,6 +35,12 @@ struct RecordingView: View {
         .persistentSystemOverlays(isDimmed ? .hidden : .automatic)
         .task { await begin() }
         .onDisappear(perform: endScreenSaver)
+        // Leaving the app or a phone call stops the camera, so pause the session too.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { pause() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVCaptureSession.wasInterruptedNotification)
+            .receive(on: DispatchQueue.main)) { _ in pause() }
     }
 
     private var controls: some View {
@@ -52,9 +60,16 @@ struct RecordingView: View {
 
             Spacer()
 
-            Button("Stop", role: .destructive) { Task { await stop() } }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+            HStack(spacing: 16) {
+                if segmentStart != nil {
+                    Button("Pause", action: pause)
+                } else if studied > 0 {
+                    Button("Resume", action: resume)
+                }
+                Button("Stop", role: .destructive) { Task { await stop() } }
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
         }
         .padding()
     }
@@ -77,6 +92,23 @@ struct RecordingView: View {
         } catch {
             errorMessage = "Couldn't start the camera: \(error.localizedDescription)"
         }
+    }
+
+    /// Turns the camera off but keeps the file open. Paused time isn't counted.
+    private func pause() {
+        guard let segmentStart else { return }
+        studied += Date().timeIntervalSince(segmentStart)
+        self.segmentStart = nil
+        recorder.pause()
+        endScreenSaver()  // let the phone auto-lock normally while paused
+    }
+
+    private func resume() {
+        guard segmentStart == nil else { return }
+        recorder.resume()
+        segmentStart = Date()
+        UIApplication.shared.isIdleTimerDisabled = true
+        wake()
     }
 
     private func stop() async {
