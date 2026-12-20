@@ -8,7 +8,6 @@ final class TimelapseRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     private let output = AVCaptureVideoDataOutput()
     private let queue = DispatchQueue(label: "overt.recorder")
     private var camera: AVCaptureDevice?
-    private var rotationAngle: CGFloat = 90
 
     // Touched only on `queue`.
     private var writer: AVAssetWriter?
@@ -23,12 +22,6 @@ final class TimelapseRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDel
 
     /// Starts saving the timelapse. Call after `startPreview()`.
     func startRecording(writingTo url: URL) throws {
-        // Read how the phone is held now, after you've set it up.
-        if let camera {
-            rotationAngle = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: nil)
-                .videoRotationAngleForHorizonLevelCapture
-        }
-
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         // Write a playable fragment every minute, so a crash loses at most a minute.
         writer.movieFragmentInterval = CMTime(seconds: 60, preferredTimescale: 600)
@@ -41,8 +34,9 @@ final class TimelapseRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDel
             AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 1_000_000],
         ])
         input.expectsMediaDataInRealTime = true
-        // Rotate with metadata instead of rotating every frame's pixels.
-        input.transform = CGAffineTransform(rotationAngle: rotationAngle * .pi / 180)
+        // Camera frames arrive landscape. The app is portrait-only, so tag the file to play
+        // rotated 90° clockwise (matching the preview) instead of rotating every frame's pixels.
+        input.transform = CGAffineTransform(rotationAngle: .pi / 2)
         writer.add(input)
         // Must be created before startWriting(), or AVFoundation throws.
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
