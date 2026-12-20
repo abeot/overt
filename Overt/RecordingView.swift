@@ -15,6 +15,7 @@ struct RecordingView: View {
     @State private var studied: TimeInterval = 0
     @State private var segmentStart: Date?
     @State private var errorMessage: String?
+    @State private var isStopping = false
     @State private var isDimmed = false
     @State private var dimTask: Task<Void, Never>?
     @State private var userBrightness: CGFloat = 0.5
@@ -70,6 +71,7 @@ struct RecordingView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
+            .disabled(isStopping)
         }
         .padding()
     }
@@ -112,6 +114,8 @@ struct RecordingView: View {
     }
 
     private func stop() async {
+        guard !isStopping else { return }
+        isStopping = true
         if let segmentStart { studied += Date().timeIntervalSince(segmentStart) }
         segmentStart = nil
         endScreenSaver()
