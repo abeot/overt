@@ -6,6 +6,10 @@ what you studied. The Stats tab shows your hours per subject.
 
 Built with SwiftUI, AVFoundation, SwiftData and Swift Charts (iOS 17+, no dependencies).
 
+## Privacy
+
+Your videos never leave your phone. Overt has no accounts, no internet connection, no analytics and no tracking, so nothing is collected, uploaded or shared. Timelapses and session data are stored only inside the app on your iPhone, and the videos are excluded from iCloud backups. A video leaves the phone only if you share it yourself with the Share button. See the full [privacy policy](PRIVACY.md).
+
 ## How it saves battery and storage
 
 - **Black screen, not sleep.** iOS doesn't allow the camera while the phone is locked, so the app keeps the phone awake. After 5 seconds it draws pure black (OLED pixels off), hides the status bar, turns the brightness to minimum, and removes the camera preview so the GPU has nothing to render. Tap to bring the controls back.
