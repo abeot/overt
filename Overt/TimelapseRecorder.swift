@@ -23,8 +23,9 @@ final class TimelapseRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     /// Starts saving the timelapse. Call after `startPreview()`.
     func startRecording(writingTo url: URL) throws {
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
-        // Write a playable fragment every minute, so a crash loses at most a minute.
-        writer.movieFragmentInterval = CMTime(seconds: 60, preferredTimescale: 600)
+        // Write a playable fragment every 5 s of clip, so a crash loses only the end of it.
+        // That's 10 min of study at first, and more as the sampler's interval doubles.
+        writer.movieFragmentInterval = CMTime(seconds: 5, preferredTimescale: 600)
 
         // Low bitrate HEVC: the scene barely changes, and quality isn't a priority.
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [

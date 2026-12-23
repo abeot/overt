@@ -14,8 +14,8 @@ Your videos never leave your phone. Overt has no accounts, no internet connectio
 
 - **Black screen, not sleep.** iOS doesn't allow the camera while the phone is locked, so the app keeps the phone awake. After 5 seconds it draws pure black (OLED pixels off), hides the status bar, turns the brightness to minimum, and removes the camera preview so the GPU has nothing to render. Tap to bring the controls back.
 - **Timelapse while recording.** The camera runs at its lowest frame rate. `FrameSampler` keeps one frame per interval and drops the rest before they reach the encoder. Each kept frame is stamped to play at 30 fps, so the file is already the finished timelapse and needs no processing afterwards.
-- **Short clips for long sessions.** The capture interval starts at 1 s and doubles after every minute of output: 30 min of study ≈ 1 min of video, 1.5 h ≈ 2 min, 3.5 h ≈ 3 min.
-- **Small files.** Clips are 720p HEVC at about 1 Mbps with no audio, about 15 MB for 2 hours of study. They're kept out of iCloud backups.
+- **Short clips for long sessions.** The capture interval starts at 4 s and doubles after every 10 s of output: 20 min of study ≈ 10 s of video, 1 h ≈ 20 s, 2 h 20 min ≈ 30 s.
+- **Small files.** Clips are 720p HEVC at about 1 Mbps with no audio, about 3.5 MB for 2 hours of study. They're kept out of iCloud backups.
 - **Pause turns the camera off.** Paused time isn't counted in your stats or in the clip. Leaving the app pauses the session automatically.
 
 ## Project layout
@@ -58,7 +58,7 @@ With a free account the app stops opening after 7 days. Plug the phone in and pr
 ## Smoke test
 
 - **Record:** type a subject and tap **Start studying**. The camera preview appears; line up the shot, then tap **Start** (or **Cancel** to back out). About 5 s later the screen should turn fully black with no status bar. A tap should show the timer and buttons again.
-- **Stop:** after about 3 minutes, tap **Stop**. The session should appear in **History**. Open it and the timelapse should play; the share sheet shows its file size.
+- **Stop:** after about 3 minutes, tap **Stop**. The session should appear in **History**. Open it and the timelapse should play (about 1.5 s long); the share sheet shows its file size.
 - **Pause:** start a session, pause it for a minute, resume, then stop. The paused minute should be missing from both the session's time and the clip.
 - **Interruptions:** during a session, swipe home and come back. The session should be paused with a **Resume** button, and the clip should still play once you stop.
 - **Stats:** the Stats tab totals should equal the sum of your sessions per subject, and the 7 days / 30 days / All time picker should change them.

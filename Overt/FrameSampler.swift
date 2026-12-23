@@ -2,15 +2,15 @@ import CoreMedia
 
 /// Decides which camera frames become timelapse frames, and when each one plays.
 ///
-/// It keeps one frame per `interval` seconds of study time, starting at 1 s, and
-/// doubles the interval after every minute of output (1s → 2s → 4s …). Frames
+/// It keeps one frame per `interval` seconds of study time, starting at 4 s, and
+/// doubles the interval after every 10 s of output (4s → 8s → 16s …). Frames
 /// already written are never touched, so clip length grows roughly with the
-/// logarithm of study time: 30 min ≈ 1 min of video, 1.5 h ≈ 2 min, 3.5 h ≈ 3 min.
+/// logarithm of study time: 20 min ≈ 10 s of video, 1 h ≈ 20 s, 2 h 20 min ≈ 30 s.
 struct FrameSampler {
     static let outputFPS: Int32 = 30
-    static let framesPerStep: Int64 = 60 * Int64(outputFPS)
+    static let framesPerStep: Int64 = 10 * Int64(outputFPS)
 
-    private(set) var interval: Double = 1
+    private(set) var interval: Double = 4
     private(set) var frameCount: Int64 = 0
     private var nextCaptureTime = -Double.infinity
 
